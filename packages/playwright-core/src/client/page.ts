@@ -577,7 +577,7 @@ export class Page extends ChannelOwner<channels.PageChannel> implements api.Page
     return new DisposableStub(() => this.unroute(url, handler));
   }
 
-  async routeFromHAR(har: string, options: { url?: string | RegExp, notFound?: 'abort' | 'fallback', update?: boolean, updateContent?: 'attach' | 'embed', updateMode?: 'minimal' | 'full'} = {}): Promise<void> {
+  async routeFromHAR(har: string, options: { url?: string | RegExp, notFound?: 'abort' | 'fallback', abortFailedRequests?: boolean, update?: boolean, updateContent?: 'attach' | 'embed', updateMode?: 'minimal' | 'full'} = {}): Promise<void> {
     const localUtils = this._connection.localUtils();
     if (!localUtils)
       throw new Error('Route from har is not supported in thin clients');
@@ -585,7 +585,7 @@ export class Page extends ChannelOwner<channels.PageChannel> implements api.Page
       await this._browserContext.tracing._recordIntoHAR(har, this, options);
       return;
     }
-    const harRouter = await HarRouter.create(localUtils, har, options.notFound || 'abort', { urlMatch: options.url });
+    const harRouter = await HarRouter.create(localUtils, har, options.notFound || 'abort', { urlMatch: options.url, abortFailedRequests: options.abortFailedRequests });
     this._harRouters.push(harRouter);
     await harRouter.addPageRoute(this);
   }

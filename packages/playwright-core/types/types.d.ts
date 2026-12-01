@@ -4525,6 +4525,12 @@ export interface Page {
    */
   routeFromHAR(har: string, options?: {
     /**
+     * When replaying a HAR, aborts requests whose recorded response status is `-1`. These entries represent failed or
+     * stalled requests. Defaults to `false`, which leaves these requests pending.
+     */
+    abortFailedRequests?: boolean;
+
+    /**
      * - If set to 'abort' any request not found in the HAR file will be aborted.
      * - If set to 'fallback' missing requests will be sent to the network.
      *
@@ -10484,6 +10490,12 @@ export interface BrowserContext {
    * @param options
    */
   routeFromHAR(har: string, options?: {
+    /**
+     * When replaying a HAR, aborts requests whose recorded response status is `-1`. These entries represent failed or
+     * stalled requests. Defaults to `false`, which leaves these requests pending.
+     */
+    abortFailedRequests?: boolean;
+
     /**
      * - If set to 'abort' any request not found in the HAR file will be aborted.
      * - If set to 'fallback' falls through to the next route handler in the handler chain.

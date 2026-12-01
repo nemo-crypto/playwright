@@ -1270,6 +1270,12 @@ Path to a [HAR](http://www.softwareishard.com/blog/har-12-spec) file with prerec
 
 Defaults to abort.
 
+### option: BrowserContext.routeFromHAR.abortFailedRequests
+* since: v1.66
+- `abortFailedRequests` ?<[boolean]>
+
+When replaying a HAR, aborts requests whose recorded response status is `-1`. These entries represent failed or stalled requests. Defaults to `false`, which leaves these requests pending.
+
 ### option: BrowserContext.routeFromHAR.update
 * since: v1.23
 - `update` ?<boolean>

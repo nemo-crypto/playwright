@@ -30,16 +30,16 @@ export class HarRouter {
   private _localUtils: LocalUtils;
   private _harId: string;
   private _notFoundAction: HarNotFoundAction;
-  private _options: { urlMatch?: URLMatch; baseURL?: string; };
+  private _options: { urlMatch?: URLMatch; abortFailedRequests?: boolean; baseURL?: string; };
 
-  static async create(localUtils: LocalUtils, file: string, notFoundAction: HarNotFoundAction, options: { urlMatch?: URLMatch }): Promise<HarRouter> {
+  static async create(localUtils: LocalUtils, file: string, notFoundAction: HarNotFoundAction, options: { urlMatch?: URLMatch; abortFailedRequests?: boolean }): Promise<HarRouter> {
     const { harId, error } = await localUtils.harOpen({ file: path.resolve(file) });
     if (error)
       throw new Error(error);
     return new HarRouter(localUtils, harId!, notFoundAction, options);
   }
 
-  private constructor(localUtils: LocalUtils, harId: string, notFoundAction: HarNotFoundAction, options: { urlMatch?: URLMatch }) {
+  private constructor(localUtils: LocalUtils, harId: string, notFoundAction: HarNotFoundAction, options: { urlMatch?: URLMatch; abortFailedRequests?: boolean }) {
     this._localUtils = localUtils;
     this._harId = harId;
     this._options = options;
@@ -65,14 +65,12 @@ export class HarRouter {
     }
 
     if (response.action === 'fulfill') {
-      // If the response status is -1, the request was canceled or stalled, so we just stall it here.
-      // See https://github.com/microsoft/playwright/issues/29311.
-      // TODO: it'd be better to abort such requests, but then we likely need to respect the timing,
-      // because the request might have been stalled for a long time until the very end of the
-      // test when HAR was recorded but we'd abort it immediately.
-      if (response.status === -1)
+      if (response.status === -1) {
+        // Keep stalled recordings pending unless the caller opts to abort them.
+        if (this._options.abortFailedRequests)
+          await route.abort();
         return;
-
+      }
 
       // route.fulfill does not support multiple set-cookie headers. We need to merge them into one.
       const transformedHeaders = response.headers!.reduce((headersMap, { name, value }) => {

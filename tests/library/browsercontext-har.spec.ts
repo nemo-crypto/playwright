@@ -653,4 +653,25 @@ it('HA-100 should ignore aborted requests', async ({ contextFactory, server }) =
     const result = await Promise.race([evalPromise, page2.waitForTimeout(1000).then(() => 'timeout')]);
     expect(result).toBe('timeout');
   }
+  for (const scope of ['page', 'context'] as const) {
+    const context = await contextFactory();
+    try {
+      const page = await context.newPage();
+      const target = scope === 'page' ? page : context;
+      await target.routeFromHAR(path, { abortFailedRequests: true });
+      await page.goto(server.EMPTY_PAGE);
+      const requestFailed = page.waitForEvent('requestfailed', {
+        predicate: request => request.url() === server.PREFIX + '/x',
+        timeout: 5000,
+      });
+      const [request, result] = await Promise.all([
+        requestFailed,
+        page.evaluate(url => fetch(url).catch(() => 'cancelled'), server.PREFIX + '/x'),
+      ]);
+      expect(request.failure()).toBeTruthy();
+      expect(result).toBe('cancelled');
+    } finally {
+      await context.close();
+    }
+  }
 });
